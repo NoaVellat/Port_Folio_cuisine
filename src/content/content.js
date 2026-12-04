@@ -7,7 +7,7 @@ export const CONTENT = {
     pitch:
       'De la brigade gastronomique au terminal. Épitechien en reconversion, ' +
       'je construis des solutions web rigoureuses, structurées et fiables.',
-    dispo: 'Table disponible dès septembre 2026',
+    dispo: 'Table disponible dès maintenant',
     location: 'Lyon, France',
     school: 'Epitech Lyon',
     cvUrl: '/cv.pdf',

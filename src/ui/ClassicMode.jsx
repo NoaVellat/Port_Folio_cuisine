@@ -30,7 +30,7 @@ export function ClassicMode({ onBack }) {
       <main id="top">
         {/* HERO */}
         <section className="cl-hero">
-          <p className="cl-kicker">◆ Ouvert · disponible en alternance sept. 2026</p>
+          <p className="cl-kicker">◆ Ouvert · disponible en alternance dès maintenant</p>
           <h1>{CONTENT.identity.name}</h1>
           <p className="cl-role">{CONTENT.identity.role}</p>
           <p className="cl-pitch">{CONTENT.identity.pitch}</p>

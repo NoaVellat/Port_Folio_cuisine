@@ -1,5 +1,33 @@
 # Rapport d'audit de sécurité — Le Poste
 
+## Audit approfondi n°2 — 2026-12-04
+
+**Hypothèses et périmètre :** niveau « standard » (domaines A à F + G/H/K/L selon le modèle de menace). Audité : `src/`, `index.html`, `public/`, `tools/`, `vercel.json`, `.github/`, `package.json` / lockfile, historique Git complet. Site 100 % statique sur Vercel : pas de backend, d'auth, de BDD, de cookie ni de stockage navigateur. Seule frontière de données sortante : le formulaire de contact → FormSubmit (`formsubmit.co`).
+
+**Résumé exécutif :** aucune faille critique, haute ou moyenne exploitable en production. Quatre durcissements appliqués : dépendances de dev vulnérables (glob/minimatch), CI sans moindre privilège, formulaire sans bornes de saisie, en-têtes HTTP incomplets. Après correction : `npm audit` (prod **et** dev) → **0 vulnérabilité**, build OK.
+
+| ID | Titre | Sévérité | Preuve | Emplacement | Statut |
+|---|---|---|---|---|---|
+| A2-1 | glob 10.5 / minimatch 9.0.9 vulnérables (GHSA-3g3m-2fjr-6pw4, GHSA-qxr8-q827-836c, GHSA-g3hv-75wg-m249, GHSA-c859-jr93-m5j4) via `@gltf-transform/cli` | Basse (outillage local, jamais servi) | Confirmé (`npm audit`) | `package.json` | ✅ `overrides` → glob 14.0.7, minimatch 11.0.10 ; CLI testée (`inspect`, `copy`) |
+| A2-2 | Workflow CI sans `permissions:`, actions non épinglées par SHA, jeton Git persisté | Basse | Confirmé (lecture) | `.github/workflows/ci.yml` | ✅ `contents: read`, SHA épinglés, `persist-credentials: false` |
+| A2-3 | Formulaire : saisie non bornée, nom (avec CR/LF possibles) injecté tel quel dans l'objet du mail | Basse | Probable (filtrage côté FormSubmit non vérifiable) | `src/ui/ReservationForm.jsx` | ✅ `maxLength` (80/254/3000), caractères de contrôle retirés de l'objet |
+| A2-4 | En-têtes `Strict-Transport-Security` (explicite) et `Cross-Origin-Opener-Policy` absents | Info | Confirmé (lecture) | `vercel.json` | ✅ ajoutés + `payment=(), usb=()` dans `Permissions-Policy` |
+
+### Points positifs
+- CSP stricte déjà en place (`script-src 'self' 'wasm-unsafe-eval'`, `object-src 'none'`, `frame-ancestors 'none'`, `connect-src` limité à FormSubmit).
+- Aucun sink XSS (`dangerouslySetInnerHTML`, `innerHTML`, `eval`…), tous les `target="_blank"` ont `rel="noreferrer"`, `window.open` avec `noopener`.
+- Aucun secret dans le code ni dans l'historique Git ; pas de source maps publiées ; hooks de debug limités à `import.meta.env.DEV`.
+- Lockfile + `npm ci` en CI, Dependabot actif (npm + actions).
+
+### Non couvert / limites
+- Pas d'outil SAST/secret scanning installé (semgrep, gitleaks absents) : revue manuelle + grep sur l'historique.
+- Pas de test navigateur post-correctif (Chrome absent de la machine) : vérification par build et inspection du bundle.
+- Recommandation restante (action manuelle) : remplacer l'email dans l'URL FormSubmit par l'**alias aléatoire** fourni après activation, pour limiter le spam ciblé.
+
+---
+
+## Audit n°1 — 2026-07-17
+
 **Date :** 2026-07-17
 **Périmètre :** code source (`src/`, `index.html`, `tools/`), configuration de déploiement (`vercel.json`), dépendances (`package.json` / `package-lock.json`).
 **Stacks détectées :** JavaScript (React 18 + react-three-fiber, Vite), Python (script Blender local, hors bundle).

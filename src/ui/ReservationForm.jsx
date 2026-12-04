@@ -6,6 +6,9 @@ import { CONTENT } from '../content/content';
 // (https://formsubmit.co) — le visiteur n'a besoin d'AUCUN client mail
 // configuré. Si le service ne répond pas (réseau, adblock…), repli
 // automatique sur un mailto pré-rempli. `variant` = 'paper' | 'dark'.
+// Bornes de saisie : limitent l'abus du relais FormSubmit (pavés de spam).
+const MAX = { name: 80, email: 254, msg: 3000 };
+
 export function ReservationForm({ variant = 'dark' }) {
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
@@ -13,10 +16,13 @@ export function ReservationForm({ variant = 'dark' }) {
   const [honey, setHoney] = useState(''); // piège anti-spam : invisible, un humain le laisse vide
   const [status, setStatus] = useState('idle'); // idle | sending | sent | fallback
   const c = CONTENT.contact;
+  // Le nom finit dans l'objet du mail : on retire les caractères de contrôle
+  // (CR/LF…) pour qu'aucune saisie ne puisse injecter d'en-tête.
+  const subject = `Réservation — ${name.replace(/[\u0000-\u001f\u007f]+/g, ' ').trim() || 'via Le Poste'}`;
 
   const mailto =
     `mailto:${c.email}` +
-    `?subject=${encodeURIComponent('Réservation — ' + (name || 'via Le Poste'))}` +
+    `?subject=${encodeURIComponent(subject)}` +
     `&body=${encodeURIComponent(`${msg}\n\n— ${name}${email ? ' · ' + email : ''}`)}`;
 
   const submit = async (e) => {
@@ -31,7 +37,7 @@ export function ReservationForm({ variant = 'dark' }) {
           name,
           email,
           message: msg,
-          _subject: `Réservation — ${name || 'via Le Poste'}`,
+          _subject: subject,
           _template: 'table',
           _captcha: 'false',
           _honey: honey,
@@ -67,6 +73,7 @@ export function ReservationForm({ variant = 'dark' }) {
           placeholder="Votre nom"
           value={name}
           onChange={(e) => setName(e.target.value)}
+          maxLength={MAX.name}
           required
         />
         <input
@@ -75,6 +82,7 @@ export function ReservationForm({ variant = 'dark' }) {
           placeholder="Votre email"
           value={email}
           onChange={(e) => setEmail(e.target.value)}
+          maxLength={MAX.email}
         />
       </div>
       <textarea
@@ -83,6 +91,7 @@ export function ReservationForm({ variant = 'dark' }) {
         rows={3}
         value={msg}
         onChange={(e) => setMsg(e.target.value)}
+        maxLength={MAX.msg}
       />
       <button type="submit" disabled={status === 'sending'}>
         {status === 'sending' ? 'Envoi en cours…' : 'Réserver une table ✉'}
